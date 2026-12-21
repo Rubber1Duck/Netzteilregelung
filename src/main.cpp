@@ -463,6 +463,10 @@ void loop()
       measCurr = 0.0;
       measPower = 0.0;
     }
+    if (abs(measVolt) < 0.002)
+    {
+      measVolt = 0.0;
+    }
     // Ah und Wh integrieren, sobald ein positiver Ladestrom fließt
     if (outputOn && measCurr > 0.005)
     {
