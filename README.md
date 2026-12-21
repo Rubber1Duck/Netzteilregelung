@@ -38,25 +38,19 @@ Verbindungsverlust läuft die Uhr weiter, ihre Genauigkeit kann dann aber abnehm
 
 1. In `src/secrets.h` ein eigenes, nicht leeres `ota_password` setzen.
 2. Die Firmware einmal über USB mit der Umgebung `d1_mini` hochladen.
-3. Für spätere Updates vor dem Upload dasselbe Passwort in der aktuellen
-   PowerShell-Sitzung setzen und PlatformIO aus dieser Sitzung starten:
+3. Für spätere Updates die Umgebung `d1_mini_ota` auswählen. PlatformIO liest
+   das Passwort automatisch aus `src/secrets.h`; es darf nicht zusätzlich über
+   Upload-Flags oder `PLATFORMIO_UPLOAD_FLAGS` gesetzt sein. Das Passwort muss
+   dem auf dem Gerät installierten Passwort entsprechen.
 
-   ```powershell
-   $credential = Get-Credential -UserName ota -Message "OTA-Passwort eingeben"
-   $env:PLATFORMIO_UPLOAD_FLAGS = '--auth=' + $credential.GetNetworkCredential().Password
-   & "$env:USERPROFILE\.platformio\penv\Scripts\platformio.exe" run -e d1_mini_ota -t upload
-   Remove-Item Env:PLATFORMIO_UPLOAD_FLAGS
-   Remove-Variable credential
-   ```
-
-   Das Passwort wird beim Upload als Prozessargument übergeben und kann auf
-   dem Rechner für andere Benutzer sichtbar sein.
    Das Upload-Ziel ist `bosytro-psu.local`. Falls die Namensauflösung nicht
    funktioniert, kann stattdessen für die Sitzung mit
    `$env:PLATFORMIO_UPLOAD_PORT = 'IP-ADRESSE'` die am Display angezeigte
    IP-Adresse gesetzt werden.
 
 OTA ist nur nach erfolgreicher Initialisierung und WLAN-Verbindung verfügbar.
+Für das OTA-Passwort werden in `secrets.h` einfache C++-Zeichenketten
+unterstützt; als Escape-Sequenzen sind `\\` und `\"` erlaubt.
 Die Authentifizierung verschlüsselt das Firmware-Update nicht; nur in einem
 vertrauenswürdigen Netzwerk verwenden. Bei einem Neustart werden die im EEPROM
 gespeicherten Sollwerte wiederhergestellt. Das Verhalten der Netzteilausgänge
