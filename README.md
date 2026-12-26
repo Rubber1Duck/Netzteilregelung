@@ -41,6 +41,9 @@ von `/data`, `/api/set` und dem MQTT-Topic `bosytro/psu/status` enthalten
 Synchronisierung ist `time` in HTTP-Antworten `null`; MQTT verbindet sich erst
 danach, sodass auch MQTT-Befehle erst dann empfangen werden. Bei einem späteren
 Verbindungsverlust läuft die Uhr weiter, ihre Genauigkeit kann dann aber abnehmen.
+Nach erfolgreicher Zeitsynchronisierung wechseln in der ersten OLED-Zeile die
+bisherige IP-/Statusanzeige und Datum/Uhrzeit (`TT.MM.JJJJ HH:MM GMT`) alle zwei
+Sekunden.
 
 ## OTA-Updates
 

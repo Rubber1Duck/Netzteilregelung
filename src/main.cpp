@@ -9,6 +9,7 @@
 #include <Adafruit_SH110X.h>
 #include <Adafruit_MCP4725.h>
 #include <sys/time.h>
+#include <time.h>
 #include "secrets.h"
 #include "startanimation.h"
 
@@ -515,7 +516,19 @@ void loop()
   static unsigned long lastControl = 0;
   static unsigned long lastDisplay = 0;
   static unsigned long lastMqttPub = 0;
+  static unsigned long lastHeaderSwitch = 0;
+  static bool showDateTime = false;
   unsigned long now = millis();
+
+  if (!timeSynchronized)
+  {
+    lastHeaderSwitch = now;
+  }
+  else if (now - lastHeaderSwitch >= 2000UL)
+  {
+    showDateTime = !showDateTime;
+    lastHeaderSwitch = now;
+  }
   
   // 1. Zustandsautomat, Energie-Integration & Dual-Loop CC/CV-Regler alle 100 ms
   if (now - lastControl >= 100)
@@ -596,10 +609,28 @@ void loop()
     display.clearDisplay();
     display.setTextSize(1);
     display.setCursor(0, 0);
-    display.print(WiFi.localIP());
-    display.print(F(" ["));
-    display.print(regMode);
-    display.println(F("]"));
+    bool dateTimeDisplayed = false;
+    if (showDateTime && timeSynchronized)
+    {
+      time_t currentTime = time(nullptr);
+      struct tm timeInfo;
+      char dateTimeText[21];
+      if (currentTime != (time_t)-1 &&
+          localtime_r(&currentTime, &timeInfo) != nullptr &&
+          strftime(dateTimeText, sizeof(dateTimeText), "%d.%m.%Y %H:%M GMT", &timeInfo) > 0)
+      {
+        display.print(dateTimeText);
+        dateTimeDisplayed = true;
+      }
+    }
+    if (!dateTimeDisplayed)
+    {
+      display.print(WiFi.localIP());
+      display.print(F(" ["));
+      display.print(regMode);
+      display.print(F("]"));
+    }
+    display.println();
     display.setTextSize(2);
     display.setCursor(0, 12);
     display.print(measVolt, 2);
