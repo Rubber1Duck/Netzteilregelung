@@ -57,8 +57,9 @@ Verbindungsverlust läuft die Uhr weiter, ihre Genauigkeit kann dann aber abnehm
    IP-Adresse gesetzt werden.
 
 OTA ist nur nach erfolgreicher Initialisierung und WLAN-Verbindung verfügbar.
-Für das OTA-Passwort werden in `secrets.h` einfache C++-Zeichenketten
-unterstützt; als Escape-Sequenzen sind `\\` und `\"` erlaubt.
+Für das OTA-Passwort wird in `secrets.h` die Form
+`#define ota_password "..."` unterstützt; als Escape-Sequenzen sind `\\` und
+`\"` erlaubt.
 Die Authentifizierung verschlüsselt das Firmware-Update nicht; nur in einem
 vertrauenswürdigen Netzwerk verwenden. Bei einem Neustart werden die im EEPROM
 gespeicherten Sollwerte wiederhergestellt. Das Verhalten der Netzteilausgänge

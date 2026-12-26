@@ -8,14 +8,17 @@ from pathlib import Path
 
 def read_ota_password(path):
     source = path.read_text(encoding="utf-8")
-    matches = re.findall(
-        r'(?m)^\s*const\s+char\s*\*\s*ota_password\s*=\s*'
-        r'("(?:\\.|[^"\\\r\n])*")\s*;',
+    matches = list(re.finditer(
+        r'(?m)^[ \t]*(?:'
+        r'const[ \t]+char[ \t]*\*[ \t]*ota_password[ \t]*=[ \t]*'
+        r'("(?:\\.|[^"\\\r\n])*")[ \t]*;|'
+        r'#[ \t]*define[ \t]+ota_password[ \t]+'
+        r'("(?:\\.|[^"\\\r\n])*")[ \t]*(?://[^\r\n]*)?$)',
         source,
-    )
+    ))
     if len(matches) != 1:
         raise ValueError("Genau eine ota_password-Zeichenkette wird benötigt.")
-    literal = matches[0]
+    literal = matches[0].group(1) or matches[0].group(2)
     if not re.fullmatch(r'"(?:[^"\\\r\n]|\\["\\])*"', literal):
         raise ValueError("Im OTA-Passwort werden nur \\\\ und \\\" als Escapes unterstützt.")
     password = json.loads(literal)

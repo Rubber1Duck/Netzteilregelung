@@ -18,6 +18,8 @@ class OtaUploadTests(unittest.TestCase):
             path = Path(directory) / "secrets.h"
             path.write_text('const char *ota_password = "a\\\\b\\"c";\n', encoding="utf-8")
             self.assertEqual(ota_upload.read_ota_password(path), 'a\\b"c')
+            path.write_text('#define ota_password "macro-password"\n', encoding="utf-8")
+            self.assertEqual(ota_upload.read_ota_password(path), "macro-password")
             for source in ('const char *ota_password = "";', 'const char *ota_password = "a\\nb";', ''):
                 path.write_text(source, encoding="utf-8")
                 with self.subTest(source=source), self.assertRaises(ValueError):
