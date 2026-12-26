@@ -14,6 +14,14 @@ auch `mqtt_user` und `mqtt_pass` setzen. `src/secrets.h` wird von Git ignoriert
 und darf nicht veröffentlicht werden. Auch die erzeugte Firmware enthält diese
 Daten und darf nicht öffentlich weitergegeben werden.
 
+Für ein zweites WLAN in `src/secrets.h` zusätzlich `WIFI_SSID_2` und
+`WIFI_PASSWORD_2` als Zeichenketten definieren. Beim Start erhält jedes
+konfigurierte Profil 15 Sekunden für den Verbindungsaufbau. Schlägt es fehl,
+wird das andere Profil versucht; wenn keines erreichbar ist, beginnt die
+Reihenfolge erneut. Das zuletzt erfolgreiche Profil wird im EEPROM gespeichert
+und beim nächsten Start zuerst versucht. Ohne zweites Profil bleibt das bisherige
+Verhalten mit einem WLAN erhalten.
+
 ## Startanimation
 
 Beim Start setzen sich Pixel aus dem gesamten OLED innerhalb von etwa drei

@@ -12,10 +12,19 @@
 #include "secrets.h"
 #include "startanimation.h"
 
-const char FIRMWARE_VERSION[] = "1.0";
+#ifndef WIFI_SSID_2
+#define WIFI_SSID_2 ""
+#endif
+
+#ifndef WIFI_PASSWORD_2
+#define WIFI_PASSWORD_2 ""
+#endif
+
+const char FIRMWARE_VERSION[] = "1.1";
 
 // ================= WLAN, OTA & MQTT EINSTELLUNGEN =================
 const char *ota_hostname = "BOSYTRO-PSU";
+const uint32_t WIFI_CONNECT_TIMEOUT_MS = 15000UL;
 
 const bool USE_MQTT = true;                 // Auf false setzen, falls kein MQTT genutzt wird
 const int mqtt_port = 1883;
@@ -45,6 +54,11 @@ const float MAX_STEP_DOWN = 1.00;
 // ================= EEPROM STRUKTUR =================
 #define EEPROM_SIZE 24
 #define EEPROM_MAGIC 0x45
+#define WIFI_PREFERENCE_ADDRESS (EEPROM_SIZE - 1)
+
+const char *const wifiSsids[] = {ssid, WIFI_SSID_2};
+const char *const wifiPasswords[] = {password, WIFI_PASSWORD_2};
+const uint8_t WIFI_PROFILE_COUNT = sizeof(wifiSsids) / sizeof(wifiSsids[0]);
 
 struct Settings
 {
@@ -126,6 +140,64 @@ void loadSettings()
     setCurr = 3.0;
     absMinutes = 0;
     saveSettings();
+  }
+}
+
+uint8_t loadPreferredWifiProfile()
+{
+  uint8_t profile = EEPROM.read(WIFI_PREFERENCE_ADDRESS);
+  return profile < WIFI_PROFILE_COUNT ? profile : 0;
+}
+
+void savePreferredWifiProfile(uint8_t profile)
+{
+  if (EEPROM.read(WIFI_PREFERENCE_ADDRESS) == profile)
+    return;
+
+  EEPROM.write(WIFI_PREFERENCE_ADDRESS, profile);
+  if (!EEPROM.commit())
+    Serial.println(F("WLAN-Praeferenz konnte nicht gespeichert werden"));
+}
+
+void connectToWifi()
+{
+  uint8_t preferredProfile = loadPreferredWifiProfile();
+
+  while (WiFi.status() != WL_CONNECTED)
+  {
+    for (uint8_t attempt = 0; attempt < WIFI_PROFILE_COUNT; attempt++)
+    {
+      uint8_t profile = (preferredProfile + attempt) % WIFI_PROFILE_COUNT;
+      if (wifiSsids[profile] == nullptr || wifiSsids[profile][0] == '\0')
+        continue;
+
+      Serial.print(F("Verbinde mit WLAN-Profil "));
+      Serial.println(profile + 1);
+      WiFi.disconnect();
+      WiFi.begin(wifiSsids[profile], wifiPasswords[profile]);
+
+      unsigned long startedAt = millis();
+      while (WiFi.status() != WL_CONNECTED &&
+             millis() - startedAt < WIFI_CONNECT_TIMEOUT_MS)
+      {
+        updateStartAnimation(display, FIRMWARE_VERSION);
+        delay(10);
+      }
+
+      if (WiFi.status() == WL_CONNECTED)
+      {
+        Serial.print(F("WLAN verbunden: "));
+        Serial.println(WiFi.localIP());
+        savePreferredWifiProfile(profile);
+        return;
+      }
+
+      Serial.print(F("WLAN-Profil "));
+      Serial.print(profile + 1);
+      Serial.println(F(" fehlgeschlagen"));
+    }
+
+    Serial.println(F("Kein WLAN verbunden; erneuter Versuch"));
   }
 }
 
@@ -398,12 +470,7 @@ void setup()
   ina228.setAveragingCount(INA228_COUNT_16);
   
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED)
-  {
-    updateStartAnimation(display, FIRMWARE_VERSION);
-    delay(10);
-  }
+  connectToWifi();
   settimeofday_cb([](bool fromSntp)
                   {
     if (fromSntp)
